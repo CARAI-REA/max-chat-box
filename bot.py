@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 STATE_DIR = ROOT / "state"
 MARKER_PATH = STATE_DIR / "marker.txt"
+QUESTION_LOG = ROOT / "questions.log"
 
 SYSTEM_INSTRUCTION = (
     "Ответь только по вопросу пользователя. "
@@ -180,6 +182,13 @@ def reply_query(message: dict) -> dict | None:
     return {"user_id": user_id} if user_id is not None else None
 
 
+def log_question(who: object, ref: str, text: str) -> None:
+    line = " ".join(text.split())
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with QUESTION_LOG.open("a", encoding="utf-8") as handle:
+        handle.write(f"{stamp}\t{who}\t{ref}\t{line}\n")
+
+
 def external_ref(message: dict, target: dict) -> str:
     if "chat_id" in target:
         return f"max-chat-{target['chat_id']}"
@@ -323,7 +332,7 @@ def handle(token: str, key: str, base: str, user_ref: str, timeout: float, updat
         return
     ref = external_ref(message, target)
     who = target.get("user_id") or target.get("chat_id")
-    print(f"Вопрос от {who}: {text[:120]}")
+    log_question(who, ref, text)
     send_text(token, target, "Смотрю ответ…")
     try:
         answer = ask_chat(base, key, user_ref, ref, text, cache, timeout)

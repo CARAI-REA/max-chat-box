@@ -1,4 +1,5 @@
 .env
 state/
+questions.log
 __pycache__/
 *.pyc
